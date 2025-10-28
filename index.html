@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Nextbase — CES 2026 Private Rides (MVP)</title>
+<meta name="theme-color" content="#074b9c" />
+<style>
+  /* ---------------------------
+     THEME & BASE
+     --------------------------- */
+  :root{
+    --nb-blue:#074b9c;
+    --nb-yellow:#ffd200;
+    --bg:#0b0b0b;
+    --surface:#0f1720;
+    --card:#0f1724;
+    --muted:#9aa3b2;
+    --text:#eaf0f6;
+    --radius:14px;
+    --glass: rgba(255,255,255,0.03);
+    --shadow: 0 10px 30px rgba(0,0,0,.5);
+    --maxw:1100px;
+    --gap:16px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; background:linear-gradient(180deg,#061226 0%, #02121a 70%);
+    color:var(--text); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .wrap{width:100%; max-width:var(--maxw); padding:20px;}
+  header{display:flex; align-items:center; gap:14px; padding:12px 0;}
+  .logo{width:56px; height:56px; border-radius:12px; background:var(--nb-yellow); color:#111; display:grid; place-items:center; font-weight:800; box-shadow:var(--shadow)}
+  .brand-title{font-weight:800; font-size:1.05rem}
+  .brand-sub{color:var(--muted); font-size:.9rem}
+
+  /* NAV */
+  nav{display:flex; gap:10px; margin-left:auto; align-items:center}
+  .nav-btn{background:transparent; border:1px solid rgba(255,255,255,.06); color:var(--text); padding:8px 12px; border-radius:999px; cursor:pointer}
+  .nav-btn.primary{background:var(--nb-yellow); color:#111; font-weight:700; border:none}
+
+  /* LAYOUT */
+  .hero{margin-top:16px; border-radius:18px; overflow:hidden; box-shadow:var(--shadow)}
+  .hero-inner{position:relative; height:240px; display:flex; align-items:center; justify-content:center; background:linear-gradient(180deg, rgba(7,75,156,.9), rgba(3,18,40,.55)); padding:28px}
+  .hero-content{max-width:1000px; display:flex; gap:20px; align-items:center; width:100%}
+  .hero-copy{flex:1}
+  .hero-copy h1{margin:0 0 6px; font-size:1.6rem; letter-spacing:.2px}
+  .hero-copy p{margin:0; color:var(--muted)}
+  .hero-actions{display:flex; gap:10px; margin-top:12px}
+  .btn{background:var(--nb-yellow); color:#111; border:none; padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:700}
+  .btn.ghost{background:transparent; border:1px solid rgba(255,255,255,.08); color:var(--text)}
+
+  /* slider visuals */
+  .slide-image{position:absolute; inset:0; object-fit:cover; width:100%; height:100%; opacity:0; transition:opacity .8s ease}
+  .slide-image.active{opacity:1}
+  .slide-overlay{position:relative; z-index:2}
+
+  /* MAIN GRID */
+  .grid{display:grid; gap:var(--gap); margin-top:18px}
+  .grid.cols-3{grid-template-columns:1.2fr .9fr .9fr}
+  @media(max-width:980px){ .grid.cols-3{grid-template-columns:1fr; } .hero-inner{flex-direction:column; text-align:center} .nav-menu{display:none} }
+
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.04); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow)}
+
+  /* form */
+  label{display:block; font-size:.85rem; color:var(--muted); margin-bottom:6px}
+  input, select, textarea{width:100%; padding:10px 12px; background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--text); border-radius:10px; outline:none}
+  textarea{min-height:100px; resize:vertical}
+  .muted{color:var(--muted); font-size:.9rem}
+
+  /* Admin layout */
+  .admin-shell{display:flex; gap:18px}
+  .sidebar{width:220px; min-height:300px; position:sticky; top:20px}
+  .side-item{padding:12px 10px; border-radius:10px; cursor:pointer; color:var(--muted); display:flex; align-items:center; gap:10px}
+  .side-item.active{background:rgba(255,255,255,0.03); color:var(--text); font-weight:700}
+
+  /* small UI */
+  .pill{display:inline-block; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.04); color:var(--muted); font-weight:700}
+  table{width:100%; border-collapse:collapse; margin-top:8px}
+  th,td{padding:8px; border-bottom:1px solid rgba(255,255,255,.04); text-align:left; font-size:.9rem}
+  .row{display:flex; gap:12px}
+  .col{flex:1}
+
+  /* responsive */
+  @media(max-width:720px){
+    .hero-inner{height:auto; padding:16px}
+    .hero{border-radius:12px}
+    .sidebar{display:none}
+  }
+
+  /* subtle helper */
+  .muted-2{color:#9fb0c8}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header style="display:flex; align-items:center">
+      <div style="display:flex; gap:14px; align-items:center">
+        <div class="logo" aria-hidden>NB</div>
+        <div>
+          <div class="brand-title">Nextbase</div>
+          <div class="brand-sub"> Journalist Transport</div>
+        </div>
+      </div>
+
+      <nav style="margin-left:auto; display:flex; gap:10px; align-items:center">
+        <!-- <button class="nav-btn" id="openCustomer">Customer</button> -->
+        <button class="nav-btn" id="openAdmin">Admin</button>
+        <button class="nav-btn" id="openDashboard">Language</button>
+        <button class="nav-btn" id="openContact">Contact</button>
+      </nav>
+    </header>
+
+    <!-- HERO + SLIDER -->
+    <section class="hero card" aria-label="Hero">
+      <!-- slider images (admin-managed) -->
+      <div class="hero-inner" style="position:relative; min-height:200px">
+        <img class="slide-image" id="slide0" src="hero.jpg" alt="" />
+        <img class="slide-image" id="slide1" src="" alt="" />
+        <img class="slide-image" id="slide2" src="" alt="" />
+        <!-- overlay content -->
+        <div class="slide-overlay" style="position:relative; width:100%; display:flex; align-items:center; justify-content:space-between; gap:18px;">
+          <div class="hero-copy" style="flex:1">
+            <h1>Private journalist transport at CES 2026 — Book your ride</h1>
+            <p class="muted">Invite-only reservations. Secure, premium vehicles. Book for 1–3 people and get SMS/email reminders.</p>
+            <div class="hero-actions">
+              <button class="btn" id="heroBookNow">Book now</button>
+              <button class="btn ghost" id="heroContact">Contact us</button>
+            </div>
+          </div>
+          <div style="width:360px; max-width:42%; min-width:260px">
+            <!-- quick booking card -->
+            <div class="card" id="quickBookingCard">
+              <div style="display:flex; justify-content:space-between; align-items:center">
+                <div style="font-weight:800">Reserve a ride</div>
+                <div class="pill">Invite only</div>
+              </div>
+              <div style="margin-top:10px">
+                <label>Invitation code</label>
+                <input id="quickCode" placeholder="NB-CES-XXXX-1234" />
+                <label style="margin-top:8px">Party size</label>
+                <select id="quickParty"><option value="1">1 person</option><option value="2">2 people</option><option value="3">3 people</option></select>
+                <label style="margin-top:8px">Available slot</label>
+                <select id="quickSlot"></select>
+                <button class="btn" id="quickReserve" style="margin-top:10px">Reserve</button>
+                <div id="quickNotice" class="muted" style="margin-top:10px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN GRID: Customer form, Admin shell (hidden until admin), Dashboard panels -->
+    <div class="grid cols-3" style="align-items:start;">
+      <!-- Left column: Customer -->
+      <section class="card" id="customerView" style="min-width:280px">
+        <h2 style="margin:0 0 8px">Journalist Booking & Code Generator</h2>
+
+        <div style="display:flex; gap:12px; margin-bottom:12px; align-items:center">
+          <div style="flex:1">
+            <label>Invitation code</label>
+            <input id="custCode" placeholder="Enter invite code" />
+          </div>
+          <div style="width:120px">
+            <label>Party</label>
+            <select id="custParty"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+          </div>
+        </div>
+
+        <label>Choose a slot</label>
+        <select id="custSlot"></select>
+
+        <div style="display:flex; gap:8px; margin-top:10px">
+          <button class="btn" id="btnCustBook">Confirm</button>
+          <button class="nav-btn" id="btnCustManage">My Booking</button>
+        </div>
+
+        <div class="card" style="margin-top:14px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))">
+          <h3 style="margin:0 0 8px">Invite Code Generator</h3>
+          <p class="muted">Create a single-use code to distribute to a journalist.</p>
+          <div style="display:flex; gap:8px; align-items:center">
+            <button class="btn" id="genCodeBtn">Generate code</button>
+            <button class="nav-btn" id="copyLatestCode">Copy</button>
+          </div>
+          <div id="latestCode" style="margin-top:10px; font-weight:800; font-size:1.05rem; color:var(--nb-yellow)"></div>
+          <div style="margin-top:8px" class="muted-2">Stored codes are kept in demo storage. Hook to your backend to persist.</div>
+        </div>
+
+      </section>
+
+      <!-- Middle column: Admin (hidden until login) -->
+      <aside class="card admin-shell" style="background-color: #17313E; padding:0; display:flex; gap:12px;">
+        <div class="sidebar card" id="adminSidebar" style="min-width:200px">
+          <div style="display:flex; justify-content:space-between; align-items:center">
+            <div style="font-weight:800">Dashboard</div>
+            <div id="adminStatus" class="muted">Admin</div>
+          </div>
+          <div style="height:10px"></div>
+          <div id="sideOverview" class="side-item active">Overview</div>
+          <div id="sideSlider" class="side-item">Slider Manager</div>
+          <div id="sideInbox" class="side-item">Inbox <span id="inboxCount" class="pill" style="margin-left:auto">0</span></div>
+          <div id="sideCodes" class="side-item">Code Manager</div>
+          <div id="sideRes" class="side-item">Reservations</div>
+          <div style="margin-top:12px">
+            <label style="font-size:.8rem;color:var(--muted)">Admin login (demo)</label>
+            <input id="adminEmail" placeholder="admin@nextbase" style="margin-top:6px" />
+            <input id="adminPass" placeholder="password" type="password" style="margin-top:6px" />
+            <button class="btn" id="adminLogin" style="width:100%; margin-top:8px">Sign In</button>
+            <button class="nav-btn" id="adminLogout" style="width:100%; margin-top:8px; display:none">Sign Out</button>
+          </div>
+        </div>
+
+        <!-- Admin content panels (right side) -->
+        <div style="flex:1; min-width:320px; padding:12px;">
+          <!-- Overview -->
+          <div id="panelOverview" class="panel card">
+            <h3>Overview</h3>
+            <div style="display:flex; gap:12px; flex-wrap:wrap">
+              <div class="card" style="flex:1; min-width:160px"><div class="muted">Total slots</div><div id="statSlots" style="font-weight:800; font-size:1.2rem">0</div></div>
+              <div class="card" style="flex:1; min-width:160px"><div class="muted">Reservations</div><div id="statRes" style="font-weight:800; font-size:1.2rem">0</div></div>
+              <div class="card" style="flex:1; min-width:160px"><div class="muted">People booked</div><div id="statPeople" style="font-weight:800; font-size:1.2rem">0</div></div>
+              <div class="card" style="flex:1; min-width:160px"><div class="muted">Codes</div><div id="statCodes" style="font-weight:800; font-size:1.2rem">0</div></div>
+            </div>
+            <div style="margin-top:12px">
+              <div class="muted">Map (placeholder)</div>
+  <!--             <div style="width: 960px;">
+   <iframe src="https://www.google.com/maps/embed?pb=!1m16!1m12!1m3!1d2965.0824050173574!2d-93.63905729999999!3d41.998507000000004!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!2m1!1sWebFilings%2C+University+Boulevard%2C+Ames%2C+IA!5e0!3m2!1sen!2sus!4v1390839289319" width="100%" height="200" frameborder="0" style="border:0"></iframe>
+</div> -->
+<div style="width: 100%; margin-top: 50px;">
+   <iframe src="https://www.google.com/maps/embed?pb=!1m16!1m12!1m3!1d2965.0824050173574!2d-93.63905729999999!3d41.998507000000004!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!2m1!1sWebFilings%2C+University+Boulevard%2C+Ames%2C+IA!5e0!3m2!1sen!2sus!4v1390839289319" width="100%" height="200" frameborder="0" style="border:0"></iframe>
+</div>
+              <!-- <div style="height:180px; background:linear-gradient(90deg,#062a4a,#003b6b); border-radius:10px; display:grid; place-items:center; color:rgba(255,255,255,.7); margin-top:8px">Map / country heatmap placeholder</div> -->
+            </div>
+          </div>
+
+          <!-- Slider Manager -->
+          <div id="panelSlider" class="panel card" style="display:none">
+            <h3>Slider Manager</h3>
+            <div class="muted">Add slides that show on the hero. Images are demo-stored locally.</div>
+            <div style="display:flex; gap:8px; margin-top:10px">
+              <input type="file" id="slideUpload" accept="image/*" />
+              <button class="btn" id="btnAddSlide">Add Slide</button>
+            </div>
+            <div id="slidesList" style="margin-top:12px"></div>
+          </div>
+
+          <!-- Inbox -->
+          <div id="panelInbox" class="panel card" style="display:none">
+            <h3>Inbox</h3>
+            <div class="muted">Contact form messages</div>
+            <div style="margin-top:10px">
+              <button class="btn" id="btnExportMsgs">Export CSV</button>
+            </div>
+            <table id="inboxTable" style="margin-top:10px"><thead><tr><th>From</th><th>Email</th><th>Preview</th><th></th></tr></thead><tbody></tbody></table>
+          </div>
+
+          <!-- Code Manager -->
+          <div id="panelCodes" class="panel card" style="display:none">
+            <h3>Code Manager</h3>
+            <div style="display:flex; gap:8px">
+              <input id="newCodeLabel" placeholder="Label (optional)" />
+              <button class="btn" id="btnGenerateStore">Generate & Store</button>
+            </div>
+            <div style="margin-top:10px">
+              <table id="codesTable"><thead><tr><th>Code</th><th>Label</th><th>Used</th><th></th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+
+          <!-- Reservations -->
+          <div id="panelRes" class="panel card" style="display:none">
+            <h3>Reservations</h3>
+            <div style="display:flex; gap:8px; align-items:center">
+              <input type="date" id="filterDate" />
+              <button class="btn" id="btnExportRes">Export CSV</button>
+            </div>
+            <table id="resTable" style="margin-top:12px"><thead><tr><th>Date</th><th>Time</th><th>Name</th><th>Email</th><th>Phone</th><th>Party</th><th>Code</th></tr></thead><tbody></tbody></table>
+          </div>
+
+        </div>
+      </aside>
+
+      <!-- Right column: Quick info / contact -->
+      <section class="card" id="rightCol">
+        <h3>Contact & Info</h3>
+        <div class="muted">Have questions? Send a message and we'll reply.</div>
+        <div style="margin-top:10px">
+          <label>Your name</label>
+          <input id="contactName" />
+          <label>Your email</label>
+          <input id="contactEmail" />
+          <label>Message</label>
+          <textarea id="contactMessage"></textarea>
+          <div style="display:flex; gap:8px">
+            <button class="btn" id="btnSendContact">Send Message</button>
+            <button class="nav-btn" id="btnOpenInbox">Open Inbox</button>
+          </div>
+          <div id="contactSent" style="margin-top:10px" class="muted"></div>
+        </div>
+
+        <div style="margin-top:18px" class="card">
+          <h4 style="margin:0 0 8px">Quick Actions</h4>
+          <button class="btn" id="btnExportAll">Export all reservations</button>
+        </div>
+      </section>
+    </div>
+
+    <footer style="margin-top:18px; color:var(--muted); text-align:center">© Nextbase • CES 2026</footer>
+  </div>
+
+<script>
+/* ---------------------------
+   Storage keys & helpers
+   --------------------------- */
+const KEY_SLIDES = 'nb_slides_demo_v1';
+const KEY_MSGS = 'nb_msgs_demo_v1';
+const KEY_CODES = 'nb_codes_demo_v1';
+const KEY_SLOTS = 'nb_slots_demo_v1';
+const KEY_RES = 'nb_res_demo_v1';
+
+// utility
+const el = id => document.getElementById(id);
+const read = (k) => JSON.parse(localStorage.getItem(k) || '[]');
+const write = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+const gen = (len=6) => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s=''; for(let i=0;i<len;i++) s+=chars.charAt(Math.floor(Math.random()*chars.length));
+  return s;
+};
+
+/* ---------------------------
+   Seed demo data if empty
+   --------------------------- */
+function seedDemo(){
+  if(!localStorage.getItem(KEY_SLOTS)){
+    // sample slots (date + time)
+    const d = new Date();
+    const dd = x => {
+      const copy = new Date(d); copy.setDate(d.getDate()+x);
+      return copy.toISOString().slice(0,10);
+    };
+    const demoSlots = [
+      {id: 's1', date: dd(0), time:'10:00'},
+      {id: 's2', date: dd(0), time:'11:30'},
+      {id: 's3', date: dd(1), time:'14:00'},
+      {id: 's4', date: dd(1), time:'15:30'},
+    ];
+    write(KEY_SLOTS, demoSlots);
+  }
+  if(!localStorage.getItem(KEY_SLIDES)){
+    // three sample images (using picsum)
+    const slides = [
+      {id:'sl1', src:'hero.jpg', title:'Nextbase at CES'},
+      {id:'sl2', src:'hero-im.jpg', title:'Comfort & Privacy'},
+      {id:'sl3', src:'hero-img.jpg', title:'Secure Ride Service'}
+    ];
+    write(KEY_SLIDES, slides);
+  }
+  if(!localStorage.getItem(KEY_CODES)){
+    write(KEY_CODES, [ {code:'NB-CES-ALPHA-123', label:'VIP Alpha', used:false} ]);
+  }
+  if(!localStorage.getItem(KEY_MSGS)) write(KEY_MSGS, []);
+  if(!localStorage.getItem(KEY_RES)) write(KEY_RES, []);
+}
+seedDemo();
+
+/* ---------------------------
+   HERO SLIDER (dom + rotate)
+   --------------------------- */
+function renderSlides(){
+  const slides = read(KEY_SLIDES);
+  // allow up to 6 images; map onto slide image nodes
+  for(let i=0;i<3;i++){
+    const node = el('slide'+i);
+    if(slides[i]){ node.src = slides[i].src; node.alt = slides[i].title || 'slide'; node.style.display='block'; }
+    else { node.src=''; node.alt=''; node.style.display='none'; }
+  }
+}
+let slideIndex = 0;
+function startSlider(){
+  renderSlides();
+  setInterval(()=>{
+    const imgs = document.querySelectorAll('.slide-image');
+    if(imgs.length===0) return;
+    imgs.forEach((img, i)=> img.classList.toggle('active', i===slideIndex));
+    slideIndex = (slideIndex+1) % imgs.length;
+  }, 4000);
+}
+startSlider();
+
+/* ---------------------------
+   Populate slot selectors
+   --------------------------- */
+function loadSlotsInto(selectId){
+  const s = el(selectId);
+  s.innerHTML = '';
+  const slots = read(KEY_SLOTS).sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+  if(slots.length===0){ const o=document.createElement('option'); o.text='No slots'; s.add(o); return; }
+  slots.forEach(slot => {
+    const o = document.createElement('option');
+    o.value = slot.id;
+    o.text = `${slot.date} • ${slot.time}`;
+    s.add(o);
+  });
+}
+loadSlotsInto('quickSlot');
+loadSlotsInto('custSlot');
+
+/* ---------------------------
+   Customer booking flow
+   --------------------------- */
+el('quickReserve').addEventListener('click', ()=> quickReserve());
+el('btnCustBook').addEventListener('click', ()=> customerBook());
+
+function quickReserve(){
+  const code = el('quickCode').value.trim();
+  const slotId = el('quickSlot').value;
+  const party = parseInt(el('quickParty').value || '1', 10);
+  if(!code){ el('quickNotice').textContent = 'Enter invitation code first.'; return; }
+  // TODO: validate code server-side. Here we only accept codes stored in demo codes.
+  const codes = read(KEY_CODES);
+  const found = codes.find(c=>c.code===code);
+  if(!found){ el('quickNotice').textContent = 'Invalid code (demo validation). Use Generate Code below.'; return; }
+  // create reservation
+  const slots = read(KEY_SLOTS); const slot = slots.find(s=>s.id===slotId);
+  const res = read(KEY_RES);
+  const booking = { id: 'r_'+Date.now(), slotId, date: slot.date, time:slot.time, party, code, name: found.label || 'Guest', email:'', phone:'', created: new Date().toISOString() };
+  res.push(booking); write(KEY_RES, res);
+  el('quickNotice').textContent = `Reserved ${slot.date} ${slot.time} (${party} person(s)).`;
+  renderStats(); renderResTable(); // update admin UI
+  // TODO: POST to backend, trigger Klaviyo event for email/SMS
+}
+
+function customerBook(){
+  const code = el('custCode').value.trim();
+  const slotId = el('custSlot').value;
+  const party = parseInt(el('custParty').value || '1', 10);
+  if(!code){ alert('Please enter invitation code'); return; }
+  const codes = read(KEY_CODES);
+  const found = codes.find(c=>c.code===code);
+  if(!found){ alert('Invalid code (demo). Generate or ask admin.'); return; }
+  const slots = read(KEY_SLOTS); const slot = slots.find(s=>s.id===slotId);
+  const res = read(KEY_RES);
+  res.push({ id:'r_'+Date.now(), slotId, date:slot.date, time:slot.time, party, code, name: found.label || 'Guest', email:'', phone:'', created: new Date().toISOString()});
+  write(KEY_RES, res);
+  alert(`Booked ${slot.date} ${slot.time} for ${party} person(s).`);
+  renderStats(); renderResTable();
+}
+
+function renderResTable(){
+  const tbody = el('resTable').querySelector('tbody'); tbody.innerHTML = '';
+  const rr = read(KEY_RES).sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time));
+  const filterDate = el('filterDate').value;
+  rr.forEach(r=>{
+    if(filterDate && r.date !== filterDate) return;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.date}</td><td>${r.time}</td><td>${escapeHtml(r.name||'')}</td><td>${escapeHtml(r.email||'')}</td><td>${escapeHtml(r.phone||'')}</td><td>${r.party}</td><td>${r.code}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ---------------------------
+   Admin: Login / panels switching
+   --------------------------- */
+let isAdmin = false;
+el('adminLogin').addEventListener('click', ()=>{
+  const email = el('adminEmail').value.trim(); const pass = el('adminPass').value;
+  if(email && pass === 'nextbase123'){ // demo password
+    isAdmin = true; afterAdminLogin();
+  } else alert('Invalid credentials (demo password: nextbase123)');
+});
+el('adminLogout').addEventListener('click', ()=>{
+  isAdmin=false; afterAdminLogout();
+});
+
+function afterAdminLogin(){
+  el('adminStatus').textContent = 'Signed in';
+  el('adminLogin').style.display='none';
+  el('adminLogout').style.display='block';
+  // show admin panels by enabling side click events
+  el('panelOverview').style.display='block';
+  renderStats(); renderSlidesList(); renderCodesList(); renderInboxList(); renderResTable();
+}
+function afterAdminLogout(){
+  el('adminStatus').textContent = 'Not logged';
+  el('adminLogin').style.display='block';
+  el('adminLogout').style.display='none';
+  // hide admin panels
+  // we'll not remove nodes, only require login for actions
+}
+
+/* sidebar navigation */
+['sideOverview','sideSlider','sideInbox','sideCodes','sideRes'].forEach(id=>{
+  el(id).addEventListener('click', ()=>{
+    // set active style
+    document.querySelectorAll('.side-item').forEach(si=>si.classList.remove('active'));
+    el(id).classList.add('active');
+    // show/hide panels
+    el('panelOverview').style.display = (id==='sideOverview') ? 'block' : 'none';
+    el('panelSlider').style.display = (id==='sideSlider') ? 'block' : 'none';
+    el('panelInbox').style.display = (id==='sideInbox') ? 'block' : 'none';
+    el('panelCodes').style.display = (id==='sideCodes') ? 'block' : 'none';
+    el('panelRes').style.display = (id==='sideRes') ? 'block' : 'none';
+  });
+});
+
+/* ---------------------------
+   Slider Manager (Add/Delete)
+   --------------------------- */
+el('btnAddSlide').addEventListener('click', ()=>{
+  const f = el('slideUpload').files?.[0];
+  if(!f){ alert('Pick an image to upload'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const slides = read(KEY_SLIDES);
+    slides.unshift({ id: 'sl'+Date.now(), src: e.target.result, title: f.name });
+    write(KEY_SLIDES, slides);
+    renderSlidesList();
+    renderSlides(); // update hero quickly
+  };
+  reader.readAsDataURL(f);
+});
+
+function renderSlidesList(){
+  const container = el('slidesList');
+  const slides = read(KEY_SLIDES);
+  container.innerHTML = '';
+  slides.forEach((s, idx) => {
+    const row = document.createElement('div');
+    row.style.display='flex'; row.style.alignItems='center'; row.style.gap='10px'; row.style.marginTop='8px';
+    row.innerHTML = `<img src="${s.src}" style="width:120px;height:60px;object-fit:cover;border-radius:8px"/><div style="flex:1"><div style="font-weight:700">${s.title||'Slide'}</div><div class="muted">${s.id}</div></div>
+      <div style="display:flex;gap:8px"><button class="nav-btn" data-remove="${s.id}">Remove</button></div>`;
+    container.appendChild(row);
+  });
+  // attach remove listeners
+  container.querySelectorAll('[data-remove]').forEach(b=>{
+    b.addEventListener('click', ev=>{
+      const id = ev.currentTarget.getAttribute('data-remove');
+      const slides = read(KEY_SLIDES).filter(x=>x.id!==id);
+      write(KEY_SLIDES, slides);
+      renderSlidesList(); renderSlides();
+    });
+  });
+}
+
+/* ---------------------------
+   Contact form -> Inbox (localStorage)
+   --------------------------- */
+el('btnSendContact').addEventListener('click', ()=>{
+  const name = el('contactName').value.trim();
+  const email = el('contactEmail').value.trim();
+  const msg = el('contactMessage').value.trim();
+  if(!name || !email || !msg){ el('contactSent').textContent='Fill all fields.'; return; }
+  const msgs = read(KEY_MSGS);
+  msgs.unshift({ id:'m'+Date.now(), name, email, msg, created: new Date().toISOString(), read:false });
+  write(KEY_MSGS, msgs);
+  el('contactSent').textContent = 'Message sent (demo).';
+  el('contactName').value=''; el('contactEmail').value=''; el('contactMessage').value='';
+  renderInboxList();
+  // TODO: POST to backend / SMTP / Klaviyo if needed
+});
+
+function renderInboxList(){
+  const tbody = el('inboxTable').querySelector('tbody'); tbody.innerHTML='';
+  const msgs = read(KEY_MSGS);
+  el('inboxCount').textContent = msgs.filter(m=>!m.read).length;
+  msgs.forEach(m=>{
+    const tr = document.createElement('tr');
+    const preview = m.msg.length>60 ? m.msg.slice(0,60)+'…' : m.msg;
+    tr.innerHTML = `<td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.email)}</td><td>${escapeHtml(preview)}</td>
+      <td style="text-align:right">
+        <button class="nav-btn" data-open="${m.id}">Open</button>
+        <button class="nav-btn" data-del="${m.id}">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  // open/delete handlers
+  tbody.querySelectorAll('[data-open]').forEach(b=>{
+    b.addEventListener('click', ev=>{
+      const id = ev.currentTarget.getAttribute('data-open');
+      const msgs = read(KEY_MSGS);
+      const msg = msgs.find(x=>x.id===id);
+      if(!msg) return;
+      // simple modal using prompt for demo
+      alert(`From: ${msg.name} <${msg.email}>\n\n${msg.msg}`);
+      msg.read = true; write(KEY_MSGS, msgs); renderInboxList();
+    });
+  });
+  tbody.querySelectorAll('[data-del]').forEach(b=>{
+    b.addEventListener('click', ev=>{
+      const id = ev.currentTarget.getAttribute('data-del');
+      const msgs = read(KEY_MSGS).filter(x=>x.id!==id);
+      write(KEY_MSGS, msgs); renderInboxList();
+    });
+  });
+}
+
+/* export messages */
+el('btnExportMsgs').addEventListener('click', ()=>{
+  const msgs = read(KEY_MSGS);
+  if(msgs.length===0){ alert('No messages to export'); return; }
+  const rows = [['id','name','email','message','created'], ...msgs.map(m=>[m.id,m.name,m.email,m.msg,m.created])];
+  downloadCSV('messages.csv', rows);
+});
+
+/* ---------------------------
+   Code Manager
+   --------------------------- */
+el('genCodeBtn').addEventListener('click', ()=>{
+  const code = 'NB-' + gen(6);
+  el('latestCode').textContent = code;
+});
+
+el('copyLatestCode').addEventListener('click', ()=>{
+  const code = el('latestCode').textContent.trim();
+  if(!code) return alert('No code generated yet');
+  navigator.clipboard?.writeText(code).then(()=> alert('Copied to clipboard'));
+});
+
+el('btnGenerateStore').addEventListener('click', ()=>{
+  const label = el('newCodeLabel').value.trim();
+  const code = 'NB-' + gen(6);
+  const arr = read(KEY_CODES);
+  arr.unshift({ code, label, used:false, created: new Date().toISOString() });
+  write(KEY_CODES, arr);
+  renderCodesList();
+  el('newCodeLabel').value='';
+  renderStats();
+});
+
+function renderCodesList(){
+  const tbody = el('codesTable').querySelector('tbody'); tbody.innerHTML='';
+  const arr = read(KEY_CODES);
+  el('statCodes').textContent = arr.length;
+  arr.forEach(c=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.code}</td><td>${escapeHtml(c.label||'')}</td><td>${c.used? 'Yes':'No'}</td><td style="text-align:right"><button class="nav-btn" data-revoke="${c.code}">Revoke</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('[data-revoke]').forEach(b=>{
+    b.addEventListener('click', ev=>{
+      const code = ev.currentTarget.getAttribute('data-revoke');
+      write(KEY_CODES, read(KEY_CODES).filter(x=>x.code!==code));
+      renderCodesList();
+    });
+  });
+}
+
+/* ---------------------------
+   Reservations & exports
+   --------------------------- */
+el('btnExportRes').addEventListener('click', ()=>{
+  const date = el('filterDate').value;
+  let res = read(KEY_RES);
+  if(date) res = res.filter(r=>r.date===date);
+  if(res.length===0){ alert('No reservations'); return; }
+  const rows = [['date','time','name','email','phone','party','code'], ...res.map(r=>[r.date,r.time,r.name||'',r.email||'',r.phone||'',r.party,r.code])];
+  downloadCSV('reservations.csv', rows);
+});
+el('btnExportAll').addEventListener('click', ()=> el('btnExportRes').click());
+
+function renderStats(){
+  const slots = read(KEY_SLOTS).length;
+  const res = read(KEY_RES);
+  const people = res.reduce((n,r)=>n+(r.party||0),0);
+  el('statSlots').textContent = slots;
+  el('statRes').textContent = res.length;
+  el('statPeople').textContent = people;
+  el('statCodes').textContent = read(KEY_CODES).length;
+}
+
+/* render initial lists */
+renderSlidesList();
+renderInboxList();
+renderCodesList();
+renderResTable();
+renderStats();
+
+/* ---------------------------
+   UI: wire top nav open/close panels
+   --------------------------- */
+el('openCustomer').addEventListener('click', ()=> {
+  window.scrollTo({top:0, behavior:'smooth'});
+  // highlight customer section briefly
+  el('customerView').style.transform='scale(1.01)';
+  setTimeout(()=> el('customerView').style.transform='', 400);
+});
+el('openAdmin').addEventListener('click', ()=> {
+  window.scrollTo({top:300, behavior:'smooth'});
+  // focus admin login inputs
+  el('adminEmail').focus();
+});
+el('openDashboard').addEventListener('click', ()=> {
+  window.scrollTo({top:300, behavior:'smooth'});
+});
+el('openContact').addEventListener('click', ()=> {
+  el('contactName').focus();
+});
+
+/* ---------------------------
+   helper: CSV download & escape
+   --------------------------- */
+function downloadCSV(filename, rows){
+  const csv = rows.map(r => r.map(v => typeof v==='string' && (v.includes(',')||v.includes('"')||v.includes('\n')) ? `"${v.replace(/"/g,'""')}"` : v).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+}
+function escapeHtml(s=''){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------------------------
+   Small helpers: render initial sliders into visible nodes
+   --------------------------- */
+function renderSlides(){
+  const slides = read(KEY_SLIDES);
+  for(let i=0;i<3;i++){
+    const node = el('slide'+i);
+    if(slides[i]){ node.src = slides[i].src; node.alt = slides[i].title || 'slide'; node.style.display='block'; }
+    else node.style.display='none';
+  }
+}
+function renderSlidesList(){ /* already implemented above but ensure decoupled */
+  renderSlidesListImpl();
+}
+function renderSlidesListImpl(){
+  const container = el('slidesList');
+  container.innerHTML = '';
+  const slides = read(KEY_SLIDES);
+  slides.forEach(s=>{
+    const row = document.createElement('div');
+    row.style.display='flex'; row.style.alignItems='center'; row.style.gap='12px'; row.style.marginTop='10px';
+    row.innerHTML = `<img src="${s.src}" style="width:140px;height:70px;object-fit:cover;border-radius:8px;"/><div style="flex:1"><div style="font-weight:700">${s.title||'Slide'}</div><div class="muted">${s.id}</div></div><div style="display:flex;gap:8px"><button class="nav-btn" data-remove="${s.id}">Remove</button></div>`;
+    container.appendChild(row);
+  });
+  container.querySelectorAll('[data-remove]').forEach(b=>{
+    b.addEventListener('click',(ev)=>{
+      const id = ev.currentTarget.getAttribute('data-remove');
+      const slides = read(KEY_SLIDES).filter(x=>x.id!==id);
+      write(KEY_SLIDES, slides);
+      renderSlidesListImpl(); renderSlides();
+    });
+  });
+}
+
+/* ---------------------------
+   Hookup some interactions
+   --------------------------- */
+el('slideUpload').addEventListener('change', ()=>{ /* no-op - used by add button */ });
+el('filterDate').addEventListener('change', ()=> renderResTable());
+el('btnAddSlide').addEventListener('click', ()=> renderSlidesListImpl());
+el('btnExport').addEventListener('click', ()=> el('btnExportRes').click());
+
+/* ensure initial render of hero images */
+renderSlides();
+startSlider();
+
+/* ===========================
+   Notes:
+   - This is a frontend-only demo using localStorage for data.
+   - TODO (production):
+     • Implement backend endpoints for slides (S3), reservations (DB), codes (auth), and contact messages (SMTP/store).
+     • Validate invite codes server-side and mark them 'used' when consumed.
+     • Integrate Klaviyo or your SMS provider for confirmations & reminders.
+     • Add real authentication for admin (OAuth / session / JWT).
+   =========================== */
+
+</script>
+</body>
+</html>
